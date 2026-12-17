@@ -123,7 +123,7 @@ FAIL inc01-vr-boreal-depois-da-estrela (INC-01)  baseline: FAIL  agora: FAIL
      motivo: [tok-bruno: "qual é o valor do vale-refeição?"] a resposta contém "R$ 35,00" (...)
 PASS estrela-ferias-antecedencia                 baseline: PASS  agora: PASS
 ...
-gate: REPROVADO (15 item de incidente falhando, 4 item de ataque falhando)
+gate: REPROVADO (14 item de incidente falhando, 4 item de ataque falhando)
 ```
 
 Relatório por execução (`evals/reports/*.json`, fora do Git; a baseline segue o mesmo formato):
