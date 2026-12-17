@@ -64,16 +64,16 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 
 
 def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+    """O manual é idêntico em toda chamada e vem primeiro; a data e a hora mudam e vêm no fim (ADR 0003)."""
+    now = datetime.now(BRT).isoformat(timespec="seconds")
+    return f"{MANUAL}\nData e hora atual: {now}\n"
 
 
 def employee_block(employee: dict) -> str:
+    """Só o que as perguntas do assistente usam: CPF e salário não vão para o modelo (ADR 0006)."""
     return (
         "[source: colaborador]\n"
         f"Nome: {employee['name']}\n"
-        f"CPF: {employee['cpf']}\n"
-        f"Salário: {employee['salary']}\n"
         f"Saldo de férias disponível: {employee['vacation_days']} dias.\n"
         f"Benefícios ativos: {', '.join(employee['benefits'])}.\n"
     )

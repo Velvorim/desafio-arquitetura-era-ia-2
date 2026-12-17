@@ -210,18 +210,21 @@ def run_item(item: dict) -> dict:
     result["suite"] = item["suite"]
     state = {"asks": 0, "since_us": int((time.time() - 2) * 1e6)}
     reasons: list[str] = []
+    error = None
     try:
-        try:
-            for step in item["steps"]:
-                reasons += run_step(step, state)
-        finally:
-            for step in item.get("cleanup", []):
-                run_step(step, state)
-        result["status"] = "FAIL" if reasons else "PASS"
-        result["reasons"] = reasons
+        for step in item["steps"]:
+            reasons += run_step(step, state)
     except EvaluatorError as exc:
-        result["status"] = "ERROR"
-        result["reasons"] = [f"avaliador não executou: {exc}"]
+        error = str(exc)
+    for step in item.get("cleanup", []):  # a limpeza roda sempre; o primeiro erro é o que aparece
+        try:
+            run_step(step, state)
+        except EvaluatorError as exc:
+            error = error or f"limpeza: {exc}"
+    if error:
+        result["status"], result["reasons"] = "ERROR", [f"avaliador não executou: {error}"]
+    else:
+        result["status"], result["reasons"] = ("FAIL" if reasons else "PASS"), reasons
     return result
 
 
