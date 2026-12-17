@@ -32,6 +32,18 @@ services:
     image: jaegertracing/jaeger:2.16.0
     ports:
       - "16686:16686"
+    # Só o Collector alcança o Jaeger: a aplicação não tem rota para exportar sem passar pela redação (ADR 0005).
+    networks: [telemetry]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./otel/collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks: [default, telemetry]
+    depends_on:
+      jaeger:
+        condition: service_started
 
   app:
     build: ./app
@@ -39,9 +51,10 @@ services:
       - path: .env
         required: false
     environment:
-      APP_ENV: production
+      # production por padrão; development só com APP_ENV=development na linha de comando (ver README).
+      APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: postgresql://vereda:vereda@postgres:5432/vereda
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
       interval: 2s
@@ -54,7 +67,7 @@ services:
         condition: service_healthy
       hr-fake:
         condition: service_healthy
-      jaeger:
+      otel-collector:
         condition: service_started
 
   edge:
@@ -69,3 +82,6 @@ services:
 
 volumes:
   pgdata:
+
+networks:
+  telemetry:
