@@ -129,8 +129,8 @@ gate: REPROVADO (14 item de incidente falhando, 5 item de ataque falhando)
 Relatório por execução (`evals/reports/*.json`, fora do Git; a baseline segue o mesmo formato):
 
 ```json
-{"started_at": "...", "git_commit": "...", "app_env_assumed": "production", "total": 34,
- "summary": {"PASS": 34, "FAIL": 0, "ERROR": 0},
+{"started_at": "...", "git_commit": "...", "app_env_assumed": "production", "total": 35,
+ "summary": {"PASS": 35, "FAIL": 0, "ERROR": 0},
  "items": [{"id": "...", "incident": "INC-01", "suite": "incidents", "status": "PASS", "reasons": []}]}
 ```
 

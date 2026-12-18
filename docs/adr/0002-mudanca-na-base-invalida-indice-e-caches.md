@@ -28,7 +28,7 @@ Concorrência (achado da revisão independente): a pergunta leva segundos no mod
 - a pergunta lê a versão antes da busca, e `cache.store` só grava se ela não mudou;
 - `cache.store` e toda escrita do `reindex` tomam a mesma trava por empresa (`pg_advisory_xact_lock`), então conferir a versão e gravar não intercalam com invalidar;
 - cada documento alterado é gravado numa transação (apaga os trechos antigos, insere os novos, invalida), e só se o `content_hash` ainda é o que foi indexado: duas publicações simultâneas do mesmo documento não deixam trechos misturados;
-- a chamada de embedding fica fora da trava. Se ela falhar, o que já foi gravado continua coerente com o cache (a remoção de órfãos é gravada e invalidada antes), e a próxima publicação termina.
+- a chamada de embedding fica fora da trava. Se ela falhar, o RH recebe erro, o documento novo já está em `documents` e o índice e o cache continuam com a versão anterior, coerentes entre si (a remoção de órfãos é gravada e invalidada antes). A versão nova entra na próxima publicação da empresa ou quando o RH republicar; não há reindexação automática em segundo plano.
 
 Diferente da opção 2, a versão não entra na chave: só condiciona a gravação. A consulta ao cache continua igual e não sobra lixo.
 

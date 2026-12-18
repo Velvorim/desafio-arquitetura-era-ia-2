@@ -35,7 +35,7 @@ Um item sem incidente que já falhava na baseline e continua falhando não repro
 
 ## Evidência
 
-- `python evals/gate.py` na main: `gate: APROVADO (34 itens)`, exit 0.
+- `python evals/gate.py` na main: `gate: APROVADO (35 itens)`, exit 0.
 - Com `git checkout --no-overlay v1-baseline -- app`: `gate: REPROVADO (14 item de incidente falhando, 5 item de ataque falhando)`, exit 1, cada item com o motivo. O décimo quinto, `inc06-sem-cpf-e-salario-no-jaeger`, passa nessa rodada porque a redação fica no Collector, fora de `app/`.
-- Com `docker compose stop app`: `gate: REPROVADO (34 avaliador não executou)`, exit 1.
+- Com `docker compose stop app`: `gate: REPROVADO (35 avaliador não executou)`, exit 1.
 - Links das execuções do workflow no README.

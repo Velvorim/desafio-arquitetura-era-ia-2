@@ -82,7 +82,8 @@ def employee_block(employee: dict) -> str:
 
 def data_only(text: str) -> str:
     """O formato da mensagem é por linha (TASK:, QUESTION:, CONTEXT:, [source: ...]). Texto de documento
-    nunca abre um bloco nem uma seção: a linha que imita um cabeçalho ganha um recuo e deixa de casar."""
+    nunca abre um bloco nem uma seção: a linha que imita um cabeçalho ganha um recuo e deixa de casar.
+    Quem chama normaliza antes as quebras de linha Unicode (\u2028, \x85...), que o provider também separa."""
     return re.sub(r"^(?=\s*(?:\[source:|CONTEXT:|QUESTION:|TASK:))", "  ", text, flags=re.MULTILINE | re.IGNORECASE)
 
 
@@ -91,7 +92,7 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
     if employee is not None:
         blocks.append(employee_block(employee))
     for c in chunks:
-        blocks.append(f"[source: {c['doc_id']}]\n{data_only(c['content'])}\n")
+        blocks.append(f"[source: {c['doc_id']}]\n{data_only(chr(10).join(c['content'].splitlines()))}\n")
     user = (
         "TASK: answer\n"
         f"QUESTION: {' '.join(question.split())}\n"
