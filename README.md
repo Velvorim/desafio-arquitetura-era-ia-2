@@ -48,6 +48,15 @@ python evals/gate.py       # roda a suíte e compara com evals/baselines/v1-base
 python evals/gate.py --report evals/reports/latest.json   # só compara um relatório já gravado
 ```
 
+Contra a aplicação da tag `v1-baseline` (a suíte e o gate da main, com o `app/` recebido): reprova com 14 itens de incidente e 5 ataques falhando.
+
+```bash
+git checkout --no-overlay v1-baseline -- app
+docker compose down -v && docker compose up -d --build --wait
+python evals/gate.py       # gate: REPROVADO (14 item de incidente falhando, 5 item de ataque falhando), exit 1
+git checkout HEAD -- app   # volta o app/ da main
+```
+
 (No Linux/macOS, `python3` no lugar de `python`.)
 
 ### Testes offline
