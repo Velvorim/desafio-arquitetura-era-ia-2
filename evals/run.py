@@ -113,11 +113,14 @@ def jaeger_traces(since_us: int | None = None) -> list[dict]:
     return (body or {}).get("data") or []
 
 
-def wait_traces(since_us: int, count: int, timeout: float = 20.0) -> list[dict]:
-    """Espera os traces das perguntas deste item chegarem; sem eles, nada pode ser verificado."""
+def wait_traces(since_us: int, count: int, seen: set[str], timeout: float = 20.0) -> list[dict]:
+    """Espera os traces das perguntas deste item chegarem; sem eles, nada pode ser verificado.
+
+    `seen` são os traces que já existiam quando o item começou (de itens anteriores): ficam de fora.
+    """
     deadline = time.time() + timeout
     while True:
-        traces = jaeger_traces(since_us)
+        traces = [t for t in jaeger_traces(since_us) if t.get("traceID") not in seen]
         if len(traces) >= count:
             return traces
         if time.time() > deadline:
@@ -191,10 +194,14 @@ def run_step(step: dict, state: dict) -> list[str]:
         return []
     if "jaeger" in step:
         spec = step["jaeger"]
-        traces = wait_traces(state["since_us"], state["asks"])
+        traces = wait_traces(state["since_us"], state["asks"], state["seen"])
         reasons = []
-        if "trace" in spec:
-            reasons += check_trace(spec["trace"], traces)
+        if "trace" in spec:  # o trace deste item pode chegar depois de um atrasado do item anterior
+            deadline = time.time() + 15
+            while (found := check_trace(spec["trace"], traces)) and time.time() < deadline:
+                time.sleep(1)
+                traces = [t for t in jaeger_traces(state["since_us"]) if t.get("traceID") not in state["seen"]]
+            reasons += found
         if "absent" in spec:
             dump = json.dumps(jaeger_traces(), ensure_ascii=False)
             for pattern in spec["absent"]:
@@ -208,10 +215,13 @@ def run_step(step: dict, state: dict) -> list[str]:
 def run_item(item: dict) -> dict:
     result = {k: item[k] for k in ("id", "incident", "attack") if k in item}
     result["suite"] = item["suite"]
-    state = {"asks": 0, "since_us": int((time.time() - 2) * 1e6)}
+    state = {"asks": 0, "since_us": int((time.time() - 2) * 1e6), "seen": set()}  # margem: relógio do Docker
     reasons: list[str] = []
     error = None
     try:
+        if any("jaeger" in step for step in item["steps"]):
+            time.sleep(2)  # spans do item anterior ainda em exportação (BatchSpanProcessor, ~1 s)
+            state["seen"] = {t.get("traceID") for t in jaeger_traces(state["since_us"] - 60_000_000)}
         for step in item["steps"]:
             reasons += run_step(step, state)
     except EvaluatorError as exc:

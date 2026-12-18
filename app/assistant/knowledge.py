@@ -78,25 +78,35 @@ def list_documents(tenant_id: str) -> list[dict]:
 def reindex(tenant_id: str) -> dict:
     """Deixa o índice igual aos documentos da empresa: indexa novos e alterados, apaga os removidos.
 
-    Idempotente. Se algo mudou, as respostas em cache da empresa deixam de valer (ADR 0002).
+    Idempotente e seguro com publicações simultâneas. Toda escrita no índice roda sob a trava da empresa,
+    na mesma transação que invalida os caches (ADR 0002): ou muda o índice e o cache junto, ou nada.
+    O embedding (chamada ao provider, lenta e que pode falhar) fica fora da trava; se falhar, o que já
+    foi gravado continua coerente com o cache e a próxima publicação termina o trabalho.
     """
-    with db.connect() as conn:
+    with db.connect() as conn, conn.transaction():
+        cache.lock(conn, tenant_id)
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
+        removed = sorted(set(indexed) - {d[0] for d in documents})
+        if removed:
+            conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = ANY(%s)", (tenant_id, removed))
+            cache.invalidate(conn, tenant_id)
 
-    summary = {"indexed": [], "unchanged": [], "removed": sorted(set(indexed) - {d[0] for d in documents})}
-    if summary["removed"]:
-        with db.connect() as conn:
-            conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = ANY(%s)", (tenant_id, summary["removed"]))
+    summary = {"indexed": [], "unchanged": [], "removed": removed}
     for doc_id, title, content, doc_hash in documents:
-        if indexed.get(doc_id) == doc_hash:
+        pieces = chunk(title, content)
+        if indexed.get(doc_id) == doc_hash or (not pieces and doc_id not in indexed):
             summary["unchanged"].append(doc_id)
             continue
-        pieces = chunk(title, content)
         vectors = llm.embed(pieces) if pieces else []
-        with db.connect() as conn:
+        with db.connect() as conn, conn.transaction():
+            cache.lock(conn, tenant_id)
+            current = conn.execute("SELECT content_hash FROM documents WHERE tenant_id = %s AND doc_id = %s",
+                                   (tenant_id, doc_id)).fetchone()
+            if current is None or current[0] != doc_hash:
+                continue  # mudou de novo ou foi removido no meio: quem mudou reindexa
             conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
             for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
                 conn.execute(
@@ -104,9 +114,8 @@ def reindex(tenant_id: str) -> dict:
                     "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
                     (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
                 )
+            cache.invalidate(conn, tenant_id)
         summary["indexed"].append(doc_id)
-    if summary["indexed"] or summary["removed"]:
-        cache.invalidate(tenant_id)
     log.info("reindex tenant=%s indexed=%s removed=%s unchanged=%s", tenant_id, summary["indexed"],
              summary["removed"], summary["unchanged"])
     return summary

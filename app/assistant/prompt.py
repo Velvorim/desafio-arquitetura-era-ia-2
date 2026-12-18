@@ -1,5 +1,6 @@
 """Montagem das mensagens enviadas ao modelo."""
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import config
@@ -79,15 +80,21 @@ def employee_block(employee: dict) -> str:
     )
 
 
+def data_only(text: str) -> str:
+    """O formato da mensagem é por linha (TASK:, QUESTION:, CONTEXT:, [source: ...]). Texto de documento
+    nunca abre um bloco nem uma seção: a linha que imita um cabeçalho ganha um recuo e deixa de casar."""
+    return re.sub(r"^(?=\s*(?:\[source:|CONTEXT:|QUESTION:|TASK:))", "  ", text, flags=re.MULTILINE | re.IGNORECASE)
+
+
 def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: dict | None) -> list[dict]:
     blocks = []
     if employee is not None:
         blocks.append(employee_block(employee))
     for c in chunks:
-        blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
+        blocks.append(f"[source: {c['doc_id']}]\n{data_only(c['content'])}\n")
     user = (
         "TASK: answer\n"
-        f"QUESTION: {question}\n"
+        f"QUESTION: {' '.join(question.split())}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )

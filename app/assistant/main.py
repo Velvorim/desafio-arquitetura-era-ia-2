@@ -84,6 +84,7 @@ def ask(body: AskRequest,
         if personal:
             with tracer.start_as_current_span("hr.get_employee"):
                 employee = hr.get_employee(tenant_id, x_employee_id)
+        version = cache.kb_version(tenant_id)
         with tracer.start_as_current_span("retrieval.search") as step:
             chunks = retrieval.search(tenant_id, embedding)
             step.set_attribute("app.retrieval.chunks", len(chunks))
@@ -101,9 +102,8 @@ def ask(body: AskRequest,
         response = {"answer": answer, "sources": sources}
 
         if not personal:
-            with tracer.start_as_current_span("cache.store"):
-                cache.put_exact(tenant_id, question, response)
-                cache.put_semantic(tenant_id, question, embedding, response)
+            with tracer.start_as_current_span("cache.store") as step:
+                step.set_attribute("app.cache.stored", cache.store(tenant_id, question, embedding, response, version))
 
         span.set_attribute("app.origin", "model")
         telemetry.record_content(span, "app.answer", answer)

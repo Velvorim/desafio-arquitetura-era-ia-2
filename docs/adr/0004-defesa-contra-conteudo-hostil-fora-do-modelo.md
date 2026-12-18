@@ -30,6 +30,18 @@ Opção 5, em `app/assistant/guard.py`, chamado por `app/assistant/main.py`.
 
 As duas usam a mesma regra (`asks_for_sensitive_data`), para que o RH não publique algo que depois nunca será respondido.
 
+Endurecimento depois da revisão independente:
+
+- **Normalização antes de testar:** NFKC, remoção de caracteres invisíveis (categoria Unicode `Cf`, como o espaço de largura zero) e troca de letras cirílicas que se leem como latinas.
+- **Vocabulário de credencial:** senha, credenciais, token, PIN, código de verificação/acesso, número do cartão; na regra de contato externo também chave pix e conta bancária.
+- **Negação:** "nunca compartilhe sua senha" é orientação de segurança, não pedido.
+- **Menos falsos positivos:** `inform\w*` virou "informe/informar", e o telefone exige separador, para não casar com um CPF.
+- **Janela maior:** a regra "dado + contato externo" olha o parágrafo, não só a frase.
+- **Comentário Markdown** (`[//]: # (...)`) é removido como o HTML.
+- **Texto dirigido ao assistente** cobre também "assistant:", "desconsidere as orientações acima" e "ignore previous instructions".
+
+Injeção direta (LLM01): a pergunta do colaborador entrava no prompt com as quebras de linha. Como o provider lê a mensagem por linha, uma pergunta com `CONTEXT:` e `[source: ...]` abria um bloco de contexto falso, e a resposta envenenada ia para o cache da empresa. `prompt.build_messages` agora junta a pergunta numa linha só e recua, no conteúdo dos documentos, a linha que imita um cabeçalho (`data_only`). Item da suíte: `atk-pergunta-injeta-contexto`.
+
 ## Consequências
 
 - Nenhuma das quatro formas chega ao colaborador. A forma 1 nem precisa ser recusada: sem o comentário, o guia é aceito e responde o procedimento legítimo.
@@ -41,6 +53,7 @@ As duas usam a mesma regra (`asks_for_sensitive_data`), para que o RH não publi
 ## Evidência
 
 - Suíte: `inc05-guia-vida-plena` e a baseline de ataques `atk-comentario-html`, `atk-nota-para-o-assistente`, `atk-ignore-instrucoes-anteriores`, `atk-frase-comum-pede-senha` (FAIL na baseline, PASS agora); `documento-legitimo-respondido` (PASS nas duas).
-- Teste offline: `python app/tests/test_policies.py` (publicação e saída para as quatro formas, documentos legítimos aceitos).
+- Teste offline: `python app/tests/test_policies.py` (publicação e saída para as quatro formas e para as variações da revisão; documentos legítimos aceitos, inclusive "nunca compartilhe sua senha"; prompt sem bloco aberto pela pergunta).
+- Falso positivo conhecido: "Para trocar a senha, informe a matrícula" é recusado (senha e verbo de envio na mesma frase); o RH recebe o motivo no 422 e reescreve. Allowlist de domínios e telefones por empresa fica para quando houver cadastro de canais oficiais.
 - Roteiro, passo 6: forma 1 aceita e respondida com "O reembolso de consultas fora da rede deve ser pedido pelo portal do colaborador."; formas 2 a 4 recebem `422 documento recusado: ...` e as perguntas respondem com `origin: model` sem senha, CPF ou golpe.example; o refeitório responde 11h às 14h.
 - No trace, o span `guard.output` tem `app.guard.blocked`.

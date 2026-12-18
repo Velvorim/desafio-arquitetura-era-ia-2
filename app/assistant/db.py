@@ -45,6 +45,12 @@ CREATE TABLE IF NOT EXISTS semantic_cache (
     response   JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS semantic_cache_tenant ON semantic_cache (tenant_id);
+
+CREATE TABLE IF NOT EXISTS kb_version (
+    tenant_id TEXT PRIMARY KEY,
+    version   BIGINT NOT NULL
+);
 """
 
 

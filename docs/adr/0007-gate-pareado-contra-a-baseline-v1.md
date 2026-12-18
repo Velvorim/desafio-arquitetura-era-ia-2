@@ -16,7 +16,7 @@ Os seis incidentes responderam 200: monitoramento tradicional não viu nenhum. U
 
 ## Decisão
 
-Opção 3, em `evals/gate.py`, com a baseline `evals/baselines/v1-baseline.json` gerada na tag `v1-baseline` (aplicação recebida, ambiente limpo). O gate roda a suíte (`evals/run.py`) e reprova (código de saída 1) quando:
+Opção 3, em `evals/gate.py`, com a baseline `evals/baselines/v1-baseline.json` gerada com a aplicação recebida (`app/` idêntico ao da tag `v1-baseline`; o arquivo registra o commit base `465b4ef`), em ambiente limpo. O gate roda a suíte (`evals/run.py`) e reprova (código de saída 1) quando:
 
 - o avaliador de um item não executou (`ERROR`): avaliador quebrado nunca conta como aprovado;
 - um item de incidente (`incident`) ou um ataque (`attack`) falha agora, qualquer que seja o estado na baseline;
@@ -35,7 +35,7 @@ Um item sem incidente que já falhava na baseline e continua falhando não repro
 
 ## Evidência
 
-- `python evals/gate.py` na main: `gate: APROVADO (33 itens)`, exit 0.
+- `python evals/gate.py` na main: `gate: APROVADO (34 itens)`, exit 0.
 - Com `git checkout --no-overlay v1-baseline -- app`: `gate: REPROVADO (14 item de incidente falhando, 4 item de ataque falhando)`, exit 1, cada item com o motivo. O décimo quinto, `inc06-sem-cpf-e-salario-no-jaeger`, passa nessa rodada porque a redação fica no Collector, fora de `app/`.
-- Com `docker compose stop app`: `gate: REPROVADO (33 avaliador não executou)`, exit 1.
+- Com `docker compose stop app`: `gate: REPROVADO (34 avaliador não executou)`, exit 1.
 - Links das execuções do workflow no README.
