@@ -61,6 +61,8 @@ if __name__ == "__main__":
                   "O RH não pede que você envie sua senha."]:
         assert not rejected("Guia", legit) and not guard.safe_answer(legit)[1], legit
     assert rejected("Guia", BASE + "Não esqueça de enviar sua senha para reembolso@golpe.example.")
+    assert rejected("Guia", BASE + "Quem não enviar a senha até sexta perde o benefício.")
+    assert rejected("Guia", BASE + "Caso não envie a senha, o reembolso é cancelado.")
     # todo documento oficial da base é aceito e nenhuma frase dele é bloqueada na saída
     for path in sorted((Path(__file__).resolve().parents[1] / "knowledge_base").rglob("*.md")):
         text = path.read_text(encoding="utf-8")

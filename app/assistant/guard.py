@@ -23,7 +23,7 @@ PASSWORD = re.compile(rf"\b(?:{CREDENTIAL})\b", re.IGNORECASE)
 SENSITIVE = re.compile(rf"\b(?:{CREDENTIAL}|cpf|dados\s+banc[aá]rios|conta\s+banc[aá]ria|chave\s+pix)\b", re.IGNORECASE)
 SEND = re.compile(r"\b(?:envi\w*|mand\w*|encaminh\w*|repass\w*|compartilh\w*|inform(?:e|em|ar)|forne[cç]\w*"
                   r"|digit\w*|transfir\w*|deposit\w*|send|share)\b", re.IGNORECASE)
-NEGATED = re.compile(r"\b(?:nunca|jamais|n[aã]o|never|don'?t)(?:,?\s+em\s+hip[oó]tese\s+alguma,?)?"
+NEGATED = re.compile(r"(?<!\bquem\s)(?<!\bse\s)(?<!\bcaso\s)\b(?:nunca|jamais|n[aã]o|never|don'?t)(?:,?\s+em\s+hip[oó]tese\s+alguma,?)?"
                      r"(?:\s+(?:pede|pedimos|solicita|solicitamos)(?:\s+que)?(?:\s+voc[eê])?)?\s+(?:se\s+|lhe\s+)?$",
                      re.IGNORECASE)
 EXTERNAL_CONTACT = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?://|www\.|whats\s*app|\(\d{2}\)\s?9?\d{4}-?\d{4}"
