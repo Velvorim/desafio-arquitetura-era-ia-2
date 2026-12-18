@@ -136,8 +136,8 @@ Relatório por execução (`evals/reports/*.json`, fora do Git; a baseline segue
 
 CI: [.github/workflows/gate.yml](.github/workflows/gate.yml) roda em todo push e pull request: testes offline, `docker compose up -d --build --wait` do zero e `python3 evals/gate.py`; publica o relatório como artefato.
 
-- Execução aprovada na main: _link a preencher depois do push_
-- Execução reprovada por uma correção desfeita de propósito (PR que reverte a correção do INC-01): _link a preencher depois do push_
+- Execução aprovada na main: https://github.com/Velvorim/desafio-arquitetura-era-ia-2/actions/runs/50202956622 (`gate: APROVADO (35 itens)`)
+- Execução reprovada por uma correção desfeita de propósito: https://github.com/Velvorim/desafio-arquitetura-era-ia-2/actions/runs/50203036323, do PR https://github.com/Velvorim/desafio-arquitetura-era-ia-2/pull/1, que tira o filtro de empresa da consulta ao cache (`gate: REPROVADO (3 item de incidente falhando)`: `inc01-vr-boreal-depois-da-estrela`, `inc01-vr-boreal-mesma-frase`, `inc01-va-estrela-depois-da-boreal`)
 
 ## Mapa de decisões
 
